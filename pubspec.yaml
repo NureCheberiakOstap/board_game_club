@@ -1,0 +1,11 @@
+name: board_game_club
+description: Облік ігор клубу настільних ігор — розбір, перевірка й агрегація записів.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
