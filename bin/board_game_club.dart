@@ -1,5 +1,6 @@
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/game.dart';
+import 'package:board_game_club/report.dart';
 import 'package:board_game_club/sample_data.dart';
 import 'package:board_game_club/validation.dart';
 
@@ -29,7 +30,7 @@ void main() {
   final forTwo = shortTitles(playableBy(games, companySize));
   print('Ігри на $companySize гравців: ${forTwo.join(', ')}');
   print('Середня складність: ${averageComplexity(games).toStringAsFixed(2)}');
-  print('Сумарний час партій: ${totalPlayTime(games).inMinutes} хв');
+  print('Сумарний час партій: ${formatDuration(totalPlayTime(games))}');
   final longest = longestGame(games);
   if (longest != null) {
     print('Найдовша партія: ${longest.title} — ${longest.playTimeMinutes} хв');
@@ -51,6 +52,10 @@ void main() {
   print('За роком (зростання): ${shortTitles(byYear).join(', ')}');
   final byTime = sortedBy(games, (g) => g.playTimeMinutes, ascending: false);
   print('За тривалістю (спадання): ${shortTitles(byTime).join(', ')}');
+
+  printSection('6. Звіт');
+  print(buildReport(games, today: today));
+  print(buildReport(games, today: today, topCount: 3, ascending: true));
 }
 
 void printSection(String title) => print('\n=== $title ===');
