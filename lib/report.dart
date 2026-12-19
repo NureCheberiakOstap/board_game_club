@@ -59,8 +59,8 @@ String buildReport(
     final columns = [
       '${nextNumber()}. ${g.title}',
       g.publisher,
-      '${g.minPlayers}-${g.maxPlayers} гравців',
-      formatDuration(Duration(minutes: g.playTimeMinutes)),
+      '${g.playersLabel} гравців',
+      formatDuration(g.playTime),
       'складність ${g.complexity.toStringAsFixed(1)}',
       'у клубі ${ageInDays(g, today)} дн.',
       maskPhone(g.ownerPhone),

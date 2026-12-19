@@ -1,21 +1,5 @@
-/// Запис про гру клубу та розбір рядка з роздільником.
+/// Клас гри клубу та розбір рядка з роздільником.
 library;
-
-/// Гра з колекції клубу настільних ігор.
-typedef Game = ({
-  String title,
-  String publisher,
-  int minPlayers,
-  int maxPlayers,
-  int playTimeMinutes,
-  double complexity,
-  int year,
-  DateTime addedOn,
-  String ownerPhone,
-});
-
-/// Результат розбору одного рядка: гра або опис помилки.
-typedef ParseResult = ({Game? game, String? error});
 
 /// Роздільник полів у вхідному рядку.
 const fieldSeparator = ';';
@@ -29,74 +13,107 @@ final playersPattern = RegExp(r'^(?<min>\d{1,2})-(?<max>\d{1,2})$');
 /// Формат дати `РРРР-ММ-ДД`.
 final datePattern = RegExp(r'^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$');
 
-/// Розбирає рядок [line] у запис [Game].
+/// Незмінна гра з колекції клубу настільних ігор.
+class Game {
+  /// Створює гру з уже перевірених значень.
+  const Game({
+    required this.title,
+    required this.publisher,
+    required this.minPlayers,
+    required this.maxPlayers,
+    required this.playTimeMinutes,
+    required this.complexity,
+    required this.year,
+    required this.addedOn,
+    required this.ownerPhone,
+  });
+
+  /// Розбирає рядок [line] формату
+  /// `назва;видавець;гравці;хвилини;складність;рік;дата;телефон`.
+  ///
+  /// Кидає [FormatException], якщо рядок пошкоджений.
+  Game.fromCsv(String line) : this._fromFields(_splitFields(line));
+
+  Game._fromFields(List<String> fields)
+    : this(
+        title: _requireText(fields[0], 'назва'),
+        publisher: _requireText(fields[1], 'видавець'),
+        minPlayers: _parsePlayers(fields[2], 'min'),
+        maxPlayers: _parsePlayers(fields[2], 'max'),
+        playTimeMinutes: _parseInt(fields[3], 'тривалість'),
+        complexity: _parseDouble(fields[4], 'складність'),
+        year: _parseInt(fields[5], 'рік'),
+        addedOn: _requireDate(fields[6]),
+        ownerPhone: fields[7],
+      );
+
+  /// Повертає раніше розібраний екземпляр для того самого рядка [line].
+  ///
+  /// Повторний розбір не виконується: однакові рядки дають один об'єкт.
+  factory Game.cached(String line) =>
+      _cache.putIfAbsent(line.trim(), () => Game.fromCsv(line));
+
+  static final _cache = <String, Game>{};
+
+  /// Назва гри.
+  final String title;
+
+  /// Видавець гри.
+  final String publisher;
+
+  /// Найменша кількість гравців.
+  final int minPlayers;
+
+  /// Найбільша кількість гравців.
+  final int maxPlayers;
+
+  /// Тривалість однієї партії у хвилинах.
+  final int playTimeMinutes;
+
+  /// Складність за шкалою 1.0–5.0.
+  final double complexity;
+
+  /// Рік випуску.
+  final int year;
+
+  /// Дата додавання гри до клубу.
+  final DateTime addedOn;
+
+  /// Телефон члена клубу, який приніс гру.
+  final String ownerPhone;
+
+  /// Кількість гравців у вигляді `2-4` або `2`, якщо межі збігаються.
+  String get playersLabel =>
+      minPlayers == maxPlayers ? '$minPlayers' : '$minPlayers-$maxPlayers';
+
+  /// Тривалість однієї партії.
+  Duration get playTime => Duration(minutes: playTimeMinutes);
+
+  /// Чи можна грати самому.
+  bool get supportsSolo => minPlayers == 1;
+
+  /// Чи підходить гра компанії з [players] осіб.
+  bool canBePlayedBy(int players) =>
+      minPlayers <= players && players <= maxPlayers;
+
+  @override
+  String toString() =>
+      'Game($title, $publisher, $year, $playersLabel гравців, '
+      '$playTimeMinutes хв, складність $complexity)';
+}
+
+/// Результат розбору одного рядка: гра або опис помилки.
+typedef ParseResult = ({Game? game, String? error});
+
+/// Розбирає рядок [line] у [Game], не кидаючи винятків.
 ///
-/// Не кидає винятків: якщо рядок пошкоджений, повертає `game: null`
-/// і текст помилки в полі `error`.
+/// Якщо рядок пошкоджений, повертає `game: null` і текст помилки.
 ParseResult parseLine(String line) {
-  final fields = line.split(fieldSeparator).map((f) => f.trim()).toList();
-  if (fields.length != expectedFieldCount) {
-    return _fail(
-      'очікується $expectedFieldCount полів, отримано ${fields.length}',
-    );
+  try {
+    return (game: Game.fromCsv(line), error: null);
+  } on FormatException catch (e) {
+    return (game: null, error: e.message);
   }
-
-  final [
-    title,
-    publisher,
-    playersText,
-    playTimeText,
-    complexityText,
-    yearText,
-    addedOnText,
-    ownerPhone,
-  ] = fields;
-
-  if (title.isEmpty || publisher.isEmpty) {
-    return _fail('порожня назва або видавець');
-  }
-
-  final playersMatch = playersPattern.firstMatch(playersText);
-  final minPlayers = int.tryParse(playersMatch?.namedGroup('min') ?? '');
-  final maxPlayers = int.tryParse(playersMatch?.namedGroup('max') ?? '');
-  if (minPlayers == null || maxPlayers == null) {
-    return _fail('кількість гравців "$playersText" не у форматі N-M');
-  }
-
-  final playTime = int.tryParse(playTimeText);
-  if (playTime == null) {
-    return _fail('тривалість "$playTimeText" не є цілим числом');
-  }
-
-  final complexity = double.tryParse(complexityText);
-  if (complexity == null) {
-    return _fail('складність "$complexityText" не є числом');
-  }
-
-  final year = int.tryParse(yearText);
-  if (year == null) {
-    return _fail('рік "$yearText" не є цілим числом');
-  }
-
-  final addedOn = parseDate(addedOnText);
-  if (addedOn == null) {
-    return _fail('дата "$addedOnText" не у форматі РРРР-ММ-ДД');
-  }
-
-  return (
-    game: (
-      title: title,
-      publisher: publisher,
-      minPlayers: minPlayers,
-      maxPlayers: maxPlayers,
-      playTimeMinutes: playTime,
-      complexity: complexity,
-      year: year,
-      addedOn: addedOn,
-      ownerPhone: ownerPhone,
-    ),
-    error: null,
-  );
 }
 
 /// Розбирає всі рядки [lines] і розділяє їх на ігри та помилки.
@@ -128,4 +145,31 @@ DateTime? parseDate(String text) {
   return date.month == month && date.day == day ? date : null;
 }
 
-ParseResult _fail(String message) => (game: null, error: message);
+List<String> _splitFields(String line) {
+  final fields = line.split(fieldSeparator).map((f) => f.trim()).toList();
+  if (fields.length != expectedFieldCount) {
+    throw FormatException(
+      'очікується $expectedFieldCount полів, отримано ${fields.length}',
+    );
+  }
+  return fields;
+}
+
+String _requireText(String text, String name) =>
+    text.isEmpty ? throw FormatException('порожнє поле "$name"') : text;
+
+int _parsePlayers(String text, String group) =>
+    int.tryParse(playersPattern.firstMatch(text)?.namedGroup(group) ?? '') ??
+    (throw FormatException('кількість гравців "$text" не у форматі N-M'));
+
+int _parseInt(String text, String name) =>
+    int.tryParse(text) ??
+    (throw FormatException('$name "$text" не є цілим числом'));
+
+double _parseDouble(String text, String name) =>
+    double.tryParse(text) ??
+    (throw FormatException('$name "$text" не є числом'));
+
+DateTime _requireDate(String text) =>
+    parseDate(text) ??
+    (throw FormatException('дата "$text" не у форматі РРРР-ММ-ДД'));

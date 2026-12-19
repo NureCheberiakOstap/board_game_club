@@ -28,6 +28,23 @@ void main() {
     });
   });
 
+  group('Game', () {
+    test('fromCsv кидає FormatException для пошкодженого рядка', () {
+      expect(() => Game.fromCsv('Азул;Plan B Games'), throwsFormatException);
+    });
+
+    test('cached повертає той самий екземпляр', () {
+      expect(identical(Game.cached(validLine), Game.cached(validLine)), isTrue);
+    });
+
+    test('гетери обчислюють похідні значення', () {
+      final game = Game.fromCsv(validLine);
+      expect(game.playersLabel, '2-4');
+      expect(game.playTime, const Duration(minutes: 45));
+      expect(game.canBePlayedBy(5), isFalse);
+    });
+  });
+
   test('parseDate відкидає неіснуючу дату', () {
     expect(parseDate('2024-13-40'), isNull);
     expect(parseDate('2024-02-29'), DateTime(2024, 2, 29));

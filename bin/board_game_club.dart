@@ -15,6 +15,12 @@ void main() {
   final parsed = parseAll(rawGames);
   print('Рядків: ${rawGames.length}, розібрано ігор: ${parsed.games.length}');
   parsed.errors.forEach(print);
+  print(parsed.games.first);
+  final first = Game.cached(rawGames.first);
+  print(
+    "Game.cached повертає той самий об'єкт: "
+    '${identical(first, Game.cached(rawGames.first))}',
+  );
 
   printSection('2. Перевірка діапазонів');
   for (final game in parsed.games) {

@@ -5,7 +5,7 @@ import 'game.dart';
 
 /// Повертає ігри з [games], у які можна зіграти компанією з [players] осіб.
 Iterable<Game> playableBy(Iterable<Game> games, int players) =>
-    games.where((g) => g.minPlayers <= players && players <= g.maxPlayers);
+    games.where((g) => g.canBePlayedBy(players));
 
 /// Перетворює ігри на короткі підписи виду `Назва (рік)`.
 List<String> shortTitles(Iterable<Game> games) =>
@@ -19,9 +19,8 @@ double averageComplexity(Iterable<Game> games) {
 }
 
 /// Обчислює сумарну тривалість однієї партії в кожну з ігор [games].
-Duration totalPlayTime(Iterable<Game> games) => games
-    .map((g) => Duration(minutes: g.playTimeMinutes))
-    .fold(Duration.zero, (sum, d) => sum + d);
+Duration totalPlayTime(Iterable<Game> games) =>
+    games.map((g) => g.playTime).fold(Duration.zero, (sum, d) => sum + d);
 
 /// Повертає гру з найдовшою партією або `null` для порожньої колекції.
 Game? longestGame(Iterable<Game> games) => games.fold<Game?>(
