@@ -14,19 +14,39 @@ final playersPattern = RegExp(r'^(?<min>\d{1,2})-(?<max>\d{1,2})$');
 final datePattern = RegExp(r'^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$');
 
 /// Незмінна гра з колекції клубу настільних ігор.
-class Game {
+///
+/// Поля оголошено прямо в первинному конструкторі: `final` перед
+/// параметром робить його полем класу.
+class const Game({
+  /// Назва гри.
+  required final String title,
+
+  /// Видавець гри.
+  required final String publisher,
+
+  /// Найменша кількість гравців.
+  required final int minPlayers,
+
+  /// Найбільша кількість гравців.
+  required final int maxPlayers,
+
+  /// Тривалість однієї партії у хвилинах.
+  required final int playTimeMinutes,
+
+  /// Складність за шкалою 1.0–5.0.
+  required final double complexity,
+
+  /// Рік випуску.
+  required final int year,
+
+  /// Дата додавання гри до клубу.
+  required final DateTime addedOn,
+
+  /// Телефон члена клубу, який приніс гру.
+  required final String ownerPhone,
+}) {
   /// Створює гру з уже перевірених значень.
-  const Game({
-    required this.title,
-    required this.publisher,
-    required this.minPlayers,
-    required this.maxPlayers,
-    required this.playTimeMinutes,
-    required this.complexity,
-    required this.year,
-    required this.addedOn,
-    required this.ownerPhone,
-  });
+  this;
 
   /// Розбирає рядок [line] формату
   /// `назва;видавець;гравці;хвилини;складність;рік;дата;телефон`.
@@ -55,33 +75,6 @@ class Game {
 
   static final _cache = <String, Game>{};
 
-  /// Назва гри.
-  final String title;
-
-  /// Видавець гри.
-  final String publisher;
-
-  /// Найменша кількість гравців.
-  final int minPlayers;
-
-  /// Найбільша кількість гравців.
-  final int maxPlayers;
-
-  /// Тривалість однієї партії у хвилинах.
-  final int playTimeMinutes;
-
-  /// Складність за шкалою 1.0–5.0.
-  final double complexity;
-
-  /// Рік випуску.
-  final int year;
-
-  /// Дата додавання гри до клубу.
-  final DateTime addedOn;
-
-  /// Телефон члена клубу, який приніс гру.
-  final String ownerPhone;
-
   /// Кількість гравців у вигляді `2-4` або `2`, якщо межі збігаються.
   String get playersLabel =>
       minPlayers == maxPlayers ? '$minPlayers' : '$minPlayers-$maxPlayers';
@@ -95,6 +88,32 @@ class Game {
   /// Чи підходить гра компанії з [players] осіб.
   bool canBePlayedBy(int players) =>
       minPlayers <= players && players <= maxPlayers;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Game &&
+      other.title == title &&
+      other.publisher == publisher &&
+      other.minPlayers == minPlayers &&
+      other.maxPlayers == maxPlayers &&
+      other.playTimeMinutes == playTimeMinutes &&
+      other.complexity == complexity &&
+      other.year == year &&
+      other.addedOn == addedOn &&
+      other.ownerPhone == ownerPhone;
+
+  @override
+  int get hashCode => Object.hash(
+    title,
+    publisher,
+    minPlayers,
+    maxPlayers,
+    playTimeMinutes,
+    complexity,
+    year,
+    addedOn,
+    ownerPhone,
+  );
 
   @override
   String toString() =>

@@ -21,6 +21,8 @@ void main() {
     "Game.cached повертає той самий об'єкт: "
     '${identical(first, Game.cached(rawGames.first))}',
   );
+  final copies = {Game.fromCsv(rawGames.first), Game.fromCsv(rawGames.first)};
+  print('Дві окремо розібрані копії в Set: ${copies.length}');
 
   printSection('2. Перевірка діапазонів');
   for (final game in parsed.games) {

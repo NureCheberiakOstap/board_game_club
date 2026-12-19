@@ -10,6 +10,7 @@ linter:
     - always_declare_return_types
     - sort_constructors_first
     - unnecessary_this
+    - use_primary_constructors
 
 analyzer:
   language:

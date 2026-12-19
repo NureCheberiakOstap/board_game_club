@@ -37,6 +37,14 @@ void main() {
       expect(identical(Game.cached(validLine), Game.cached(validLine)), isTrue);
     });
 
+    test('однакові ігри рівні й мають однаковий hashCode', () {
+      final a = Game.fromCsv(validLine);
+      final b = Game.fromCsv(validLine);
+      expect(identical(a, b), isFalse);
+      expect(a, b);
+      expect({a, b}, hasLength(1));
+    });
+
     test('гетери обчислюють похідні значення', () {
       final game = Game.fromCsv(validLine);
       expect(game.playersLabel, '2-4');
