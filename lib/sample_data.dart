@@ -3,6 +3,7 @@ library;
 
 import 'game.dart';
 import 'game_copy.dart';
+import 'member.dart';
 
 /// Рядки формату
 /// `назва;видавець;гравці;хвилини;складність;рік;дата додавання;телефон`.
@@ -29,6 +30,14 @@ const rawGames = [
   'Агрікола;Lookout Games;1-4;150;3.6;2007;2025-09-09;+380978889900',
 ];
 
+/// Члени клубу; у `M-04` телефон записано не в міжнародному форматі.
+const sampleMembers = [
+  Member('M-01', 'Ірина Коваль', '+380671112233'),
+  Member('M-02', 'Андрій Мельник', '+380503334455'),
+  Member('M-03', 'Олена Шевчук', '+380935556677'),
+  Member('M-04', 'Тарас Бондар', '0977778899'),
+];
+
 /// Створює примірники перших ігор з [games] у різних станах на дату [today].
 List<GameCopy> sampleCopies(List<Game> games, DateTime today) {
   final statuses = <CopyStatus>[
@@ -37,6 +46,7 @@ List<GameCopy> sampleCopies(List<Game> games, DateTime today) {
     Borrowed('M-02', today.subtract(const Duration(days: 3))),
     const InRepair('порвана коробка'),
     Borrowed('M-03', today.add(const Duration(days: 10))),
+    Lost(today.subtract(const Duration(days: 7))),
   ];
   return [
     for (final (i, game) in games.take(statuses.length).indexed)

@@ -2,6 +2,9 @@
 library;
 
 import 'complexity.dart';
+import 'contact.dart';
+import 'extensions.dart';
+import 'repository.dart';
 
 /// Роздільник полів у вхідному рядку.
 const fieldSeparator = ';';
@@ -46,7 +49,7 @@ class const Game({
 
   /// Телефон члена клубу, який приніс гру.
   required final String ownerPhone,
-}) {
+}) extends Identifiable with ContactPhone {
   /// Створює гру з уже перевірених значень.
   this;
 
@@ -76,6 +79,14 @@ class const Game({
       _cache.putIfAbsent(line.trim(), () => Game.fromCsv(line));
 
   static final _cache = <String, Game>{};
+
+  /// Ідентифікатор гри: назва у вигляді slug і рік, наприклад `азул-2017`.
+  @override
+  String get id => '${title.slug}-$year';
+
+  /// Телефон власника гри; потрібен домішці [ContactPhone].
+  @override
+  String get phone => ownerPhone;
 
   /// Кількість гравців у вигляді `2-4` або `2`, якщо межі збігаються.
   String get playersLabel =>

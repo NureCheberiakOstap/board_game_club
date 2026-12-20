@@ -1,8 +1,11 @@
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/complexity.dart';
+import 'package:board_game_club/contact.dart';
+import 'package:board_game_club/extensions.dart';
 import 'package:board_game_club/game.dart';
 import 'package:board_game_club/game_copy.dart';
-import 'package:board_game_club/report.dart';
+import 'package:board_game_club/member.dart';
+import 'package:board_game_club/repository.dart';
 import 'package:board_game_club/validation.dart';
 import 'package:test/test.dart';
 
@@ -70,6 +73,25 @@ void main() {
       ).lend('M-01', today.subtract(const Duration(days: 1)));
       expect(reminder(copy, today), contains('прострочено'));
     });
+  });
+
+  test('Repository знаходить сутність за ідентифікатором', () {
+    final repository = Repository<Member>()
+      ..add(const Member('M-01', 'Ірина Коваль', '+380671112233'));
+    expect(repository.findById('M-01')?.name, 'Ірина Коваль');
+    expect(repository.findById('M-02'), isNull);
+  });
+
+  test('ContactPhone працює однаково для гри і члена клубу', () {
+    const member = Member('M-01', 'Ірина Коваль', '+380671112233');
+    expect(member.contactLine, 'M-01: +38067***2233');
+    expect(Game.fromCsv(validLine).contactLine, 'азул-2017: +38093***8899');
+  });
+
+  test('розширення DateTime і String', () {
+    expect(DateTime(2026, 12, 19, 15, 30).dateOnly, DateTime(2026, 12, 19));
+    expect(DateTime(2026, 1, 5).formatted, '05.01.2026');
+    expect('Брасс. Бірмінгем'.slug, 'брасс-бірмінгем');
   });
 
   test('ComplexityLevel.of визначає рівень за значенням', () {

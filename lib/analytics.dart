@@ -36,6 +36,12 @@ Game? longestGame(Iterable<Game> games) => games.fold<Game?>(
       best == null || g.playTimeMinutes > best.playTimeMinutes ? g : best,
 );
 
+/// Повертає ігри з найкоротшою і найдовшою партією одним записом.
+({Game? shortest, Game? longest}) playTimeExtremes(Iterable<Game> games) {
+  final sorted = sortedBy(games, (g) => g.playTimeMinutes);
+  return (shortest: sorted.firstOrNull, longest: sorted.lastOrNull);
+}
+
 /// Групує ігри [games] за видавцем.
 Map<String, List<Game>> groupByPublisher(Iterable<Game> games) =>
     games.fold(<String, List<Game>>{}, (groups, g) {

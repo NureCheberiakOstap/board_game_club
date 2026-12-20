@@ -45,7 +45,7 @@ List<String> validateGame(Game game, {required DateTime today}) {
           '$minComplexity–$maxComplexity',
     if (game.addedOn.isAfter(today)) 'дата додавання в майбутньому',
     if (game.addedOn.year < game.year) 'гру додано раніше, ніж її випущено',
-    if (!phonePattern.hasMatch(game.ownerPhone))
+    if (!game.hasValidPhone)
       'телефон "${game.ownerPhone}" не у форматі +380XXXXXXXXX',
   ];
 }
