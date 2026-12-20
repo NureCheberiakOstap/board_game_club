@@ -1,6 +1,8 @@
 /// Клас гри клубу та розбір рядка з роздільником.
 library;
 
+import 'complexity.dart';
+
 /// Роздільник полів у вхідному рядку.
 const fieldSeparator = ';';
 
@@ -81,6 +83,9 @@ class const Game({
 
   /// Тривалість однієї партії.
   Duration get playTime => Duration(minutes: playTimeMinutes);
+
+  /// Рівень складності гри.
+  ComplexityLevel get level => ComplexityLevel.of(complexity);
 
   /// Чи можна грати самому.
   bool get supportsSolo => minPlayers == 1;

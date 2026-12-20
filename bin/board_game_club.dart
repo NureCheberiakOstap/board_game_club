@@ -1,5 +1,6 @@
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/game.dart';
+import 'package:board_game_club/game_copy.dart';
 import 'package:board_game_club/report.dart';
 import 'package:board_game_club/sample_data.dart';
 import 'package:board_game_club/validation.dart';
@@ -21,8 +22,11 @@ void main() {
     "Game.cached повертає той самий об'єкт: "
     '${identical(first, Game.cached(rawGames.first))}',
   );
-  final copies = {Game.fromCsv(rawGames.first), Game.fromCsv(rawGames.first)};
-  print('Дві окремо розібрані копії в Set: ${copies.length}');
+  final duplicates = {
+    Game.fromCsv(rawGames.first),
+    Game.fromCsv(rawGames.first),
+  };
+  print('Дві окремо розібрані копії в Set: ${duplicates.length}');
 
   printSection('2. Перевірка діапазонів');
   for (final game in parsed.games) {
@@ -64,6 +68,21 @@ void main() {
   printSection('6. Звіт');
   print(buildReport(games, today: today));
   print(buildReport(games, today: today, topCount: 3, ascending: true));
+
+  printSection('7. Примірники та їхні стани');
+  final copies = sampleCopies(games, today);
+  for (final copy in copies) {
+    print(
+      '${copy.id} ${copy.game.title}: ${copy.status.describe(today)}, '
+      'штраф ${penalty(copy.status, today)} грн',
+    );
+  }
+  copies.map((c) => reminder(c, today)).nonNulls.forEach(print);
+
+  printSection('8. Рекомендації');
+  for (final game in games) {
+    print('${game.title} (${game.level.label}): ${recommend(game)}');
+  }
 }
 
 void printSection(String title) => print('\n=== $title ===');

@@ -1,5 +1,7 @@
 import 'package:board_game_club/analytics.dart';
+import 'package:board_game_club/complexity.dart';
 import 'package:board_game_club/game.dart';
+import 'package:board_game_club/game_copy.dart';
 import 'package:board_game_club/report.dart';
 import 'package:board_game_club/validation.dart';
 import 'package:test/test.dart';
@@ -51,6 +53,28 @@ void main() {
       expect(game.playTime, const Duration(minutes: 45));
       expect(game.canBePlayedBy(5), isFalse);
     });
+  });
+
+  group('CopyStatus', () {
+    test('penalty рахує лише прострочені дні', () {
+      final due = today.subtract(const Duration(days: 3));
+      expect(penalty(Borrowed('M-01', due), today), 3 * dailyPenalty);
+      expect(penalty(const Available(), today), 0);
+    });
+
+    test('reminder спрацьовує для простроченого примірника', () {
+      final copy = GameCopy(
+        'C-1',
+        Game.fromCsv(validLine),
+        const Available(),
+      ).lend('M-01', today.subtract(const Duration(days: 1)));
+      expect(reminder(copy, today), contains('прострочено'));
+    });
+  });
+
+  test('ComplexityLevel.of визначає рівень за значенням', () {
+    expect(ComplexityLevel.of(1.8), ComplexityLevel.light);
+    expect(ComplexityLevel.of(3.9), ComplexityLevel.heavy);
   });
 
   test('parseDate відкидає неіснуючу дату', () {

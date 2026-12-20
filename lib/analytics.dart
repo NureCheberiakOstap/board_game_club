@@ -1,7 +1,14 @@
 /// Конвеєри обробки колекції ігор: фільтрація, агрегація, групування.
 library;
 
+import 'complexity.dart';
 import 'game.dart';
+
+/// Кількість гравців, з якої компанія вважається великою.
+const partySize = 6;
+
+/// Найбільша тривалість швидкої партії у хвилинах.
+const quickGameMinutes = 30;
 
 /// Повертає ігри з [games], у які можна зіграти компанією з [players] осіб.
 Iterable<Game> playableBy(Iterable<Game> games, int players) =>
@@ -67,3 +74,14 @@ int Function() makeCounter({int start = 1}) {
   var next = start;
   return () => next++;
 }
+
+/// Підбирає коротку рекомендацію для гри [game] зіставленням зі зразком.
+String recommend(Game game) => switch (game) {
+  Game(supportsSolo: true, level: ComplexityLevel.heavy) => 'соло-стратегія',
+  Game(:final maxPlayers) when maxPlayers >= partySize =>
+    'для великої компанії',
+  Game(:final playTimeMinutes) when playTimeMinutes <= quickGameMinutes =>
+    'швидка партія',
+  Game(level: ComplexityLevel.light) => 'для новачків',
+  Game() => 'на вечір',
+};

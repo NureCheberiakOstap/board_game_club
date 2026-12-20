@@ -1,6 +1,9 @@
 /// Вхідні дані: колекція ігор клубу у форматі з роздільником `;`.
 library;
 
+import 'game.dart';
+import 'game_copy.dart';
+
 /// Рядки формату
 /// `назва;видавець;гравці;хвилини;складність;рік;дата додавання;телефон`.
 ///
@@ -25,3 +28,18 @@ const rawGames = [
   'Загублені міста;Kosmos;2-2;30;1.6;1999;2022-07-15;+380677778800',
   'Агрікола;Lookout Games;1-4;150;3.6;2007;2025-09-09;+380978889900',
 ];
+
+/// Створює примірники перших ігор з [games] у різних станах на дату [today].
+List<GameCopy> sampleCopies(List<Game> games, DateTime today) {
+  final statuses = <CopyStatus>[
+    const Available(),
+    Borrowed('M-01', today.add(const Duration(days: 1))),
+    Borrowed('M-02', today.subtract(const Duration(days: 3))),
+    const InRepair('порвана коробка'),
+    Borrowed('M-03', today.add(const Duration(days: 10))),
+  ];
+  return [
+    for (final (i, game) in games.take(statuses.length).indexed)
+      GameCopy('C-${i + 1}', game, statuses[i]),
+  ];
+}
