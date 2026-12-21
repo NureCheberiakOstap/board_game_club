@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:board_game_club/analytics.dart';
+import 'package:board_game_club/async_repository.dart';
 import 'package:board_game_club/extensions.dart';
 import 'package:board_game_club/game.dart';
 import 'package:board_game_club/game_copy.dart';
@@ -12,10 +15,42 @@ const companySize = 2;
 const longGameMinutes = 90;
 const heavyComplexity = 3.5;
 const searchId = 'азул-2017';
+const lab2Flag = '--lab2';
+const demoLatency = Duration(milliseconds: 100);
 
-void main() {
+Future<void> main(List<String> args) async {
   final today = DateTime.now().dateOnly;
+  if (args.contains(lab2Flag)) {
+    runLab2(today);
+    return;
+  }
 
+  final games = onlyValid(parseAll(rawGames).games, today: today);
+  await demoRepository(games);
+}
+
+Future<void> demoRepository(List<Game> games) async {
+  printSection('1. Асинхронне сховище');
+  final repository = AsyncRepository<Game>(
+    latency: demoLatency,
+    log: (message) => print('  [сховище] $message'),
+  );
+
+  unawaited(repository.save(games[0]));
+  print('Після save без await: ігор у сховищі ${repository.length}');
+  await repository.save(games[1]);
+  print('Після save з await: ігор у сховищі ${repository.length}');
+
+  await repository.saveAll(games.skip(2));
+  print('Збережено всі ігри: ${repository.length}');
+  final found = await repository.load(searchId);
+  print('load($searchId): $found');
+  print('load(невідома-гра): ${await repository.load('невідома-гра')}');
+  final removed = await repository.delete(searchId);
+  print('Видалено: ${removed.title}, залишилось ${repository.length}');
+}
+
+void runLab2(DateTime today) {
   printSection('1. Розбір вхідних рядків');
   final (games: parsedGames, :errors) = parseAll(rawGames);
   print('Рядків: ${rawGames.length}, розібрано ігор: ${parsedGames.length}');

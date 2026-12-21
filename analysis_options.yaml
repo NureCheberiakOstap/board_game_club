@@ -11,6 +11,8 @@ linter:
     - sort_constructors_first
     - unnecessary_this
     - use_primary_constructors
+    - unawaited_futures
+    - discarded_futures
 
 analyzer:
   language:

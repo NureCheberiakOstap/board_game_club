@@ -1,4 +1,5 @@
 import 'package:board_game_club/analytics.dart';
+import 'package:board_game_club/async_repository.dart';
 import 'package:board_game_club/complexity.dart';
 import 'package:board_game_club/contact.dart';
 import 'package:board_game_club/extensions.dart';
@@ -10,6 +11,8 @@ import 'package:board_game_club/validation.dart';
 import 'package:test/test.dart';
 
 const validLine = 'Азул;Plan B Games;2-4;45;1.8;2017;2023-08-19;+380937778899';
+const secondLine =
+    'Крила;Stonemaier Games;1-5;70;2.4;2019;2024-05-17;+380502223344';
 
 void main() {
   final today = DateTime(2026, 12, 16);
@@ -119,5 +122,42 @@ void main() {
   test('makeCounter зберігає стан між викликами', () {
     final next = makeCounter();
     expect([next(), next(), next()], [1, 2, 3]);
+  });
+
+  group('AsyncRepository', () {
+    late AsyncRepository<Game> repository;
+    final azul = Game.fromCsv(validLine);
+    final wings = Game.fromCsv(secondLine);
+
+    setUp(() async {
+      repository = AsyncRepository<Game>(latency: Duration.zero);
+      await repository.saveAll([azul, wings]);
+    });
+
+    test('load повертає збережену гру', () async {
+      expect(await repository.load(azul.id), azul);
+      expect(await repository.loadAll(), [azul, wings]);
+    });
+
+    test('load повертає null для відсутнього ідентифікатора', () async {
+      expect(await repository.load('невідома-гра'), isNull);
+    });
+
+    test('delete видаляє гру і повертає її', () async {
+      await expectLater(repository.delete(azul.id), completion(azul));
+      expect(repository.length, 1);
+    });
+
+    test('delete відсутньої гри завершується StateError', () async {
+      await expectLater(repository.delete('невідома-гра'), throwsStateError);
+    });
+
+    test('без await збереження ще не відбулося', () async {
+      final empty = AsyncRepository<Game>(latency: Duration.zero);
+      final saving = empty.save(azul);
+      expect(empty.length, 0);
+      await saving;
+      expect(empty.length, 1);
+    });
   });
 }
