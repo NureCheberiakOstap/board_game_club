@@ -3,6 +3,7 @@ import 'package:board_game_club/async_experiments.dart';
 import 'package:board_game_club/async_repository.dart';
 import 'package:board_game_club/complexity.dart';
 import 'package:board_game_club/contact.dart';
+import 'package:board_game_club/copy_events.dart';
 import 'package:board_game_club/extensions.dart';
 import 'package:board_game_club/game.dart';
 import 'package:board_game_club/game_copy.dart';
@@ -194,6 +195,86 @@ void main() {
       expect(result, contains('[0] ${azul.id}: завантажено'));
       expect(result, contains('[1] невідома-гра: помилка'));
       expect(result, contains('[2] ${wings.id}: завантажено'));
+    });
+  });
+
+  group('Потоки', () {
+    final azul = Game.fromCsv(validLine);
+    final wings = Game.fromCsv(secondLine);
+    late List<GameCopy> copies;
+
+    setUp(() {
+      copies = [
+        GameCopy('C-1', azul, const Available()),
+        GameCopy('C-2', wings, Borrowed('M-01', today)),
+        GameCopy('C-3', azul, const InRepair('порвана коробка')),
+        GameCopy('C-4', azul, Borrowed('M-02', today)),
+      ];
+    });
+
+    test('watchAll видає ігри в порядку додавання', () async {
+      final repository = AsyncRepository<Game>(latency: Duration.zero);
+      await repository.saveAll([azul, wings]);
+      await expectLater(
+        repository.watchAll(interval: Duration.zero),
+        emitsInOrder([azul, wings, emitsDone]),
+      );
+    });
+
+    test('генератор не запускається до підписки', () async {
+      final messages = <String>[];
+      final repository = AsyncRepository<Game>(
+        latency: Duration.zero,
+        log: messages.add,
+      );
+      final stream = repository.watchAll(interval: Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(messages, isEmpty);
+      await stream.drain<void>();
+      expect(messages, ['watchAll: генератор запущено']);
+    });
+
+    test('події, додані до підписки, не губляться', () async {
+      final log = CopyEventLog();
+      copies.take(3).forEach(log.record);
+      final closing = log.close();
+      await expectLater(
+        log.events.map((e) => e.copyId),
+        emitsInOrder(['C-1', 'C-2', 'C-3', emitsDone]),
+      );
+      await closing;
+    });
+
+    test('після помилки потік продовжує видавати події', () async {
+      final log = CopyEventLog();
+      log
+        ..record(copies[0])
+        ..fail(StateError('збій'))
+        ..record(copies[1]);
+      final closing = log.close();
+      await expectLater(
+        log.events.map((e) => e.copyId),
+        emitsInOrder(['C-1', emitsError(isStateError), 'C-2', emitsDone]),
+      );
+      await closing;
+    });
+
+    test('другий слухач одноразового потоку отримує StateError', () async {
+      final log = CopyEventLog();
+      final subscription = log.events.listen((_) {});
+      expect(() => log.events.listen((_) {}), throwsStateError);
+      await subscription.cancel();
+      await log.close();
+    });
+
+    test('конвеєр where/map/take залишає дві перші видачі', () async {
+      final log = CopyEventLog();
+      copies.forEach(log.record);
+      await expectLater(
+        lendingFeed(log.events),
+        emitsInOrder(['Крила видано (C-2)', 'Азул видано (C-4)', emitsDone]),
+      );
+      await log.close();
     });
   });
 }

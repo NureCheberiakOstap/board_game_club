@@ -6,6 +6,9 @@ import 'repository.dart';
 /// Затримка однієї операції сховища за замовчуванням.
 const defaultLatency = Duration(milliseconds: 300);
 
+/// Інтервал між сутностями в потоці [AsyncRepository.watchAll].
+const defaultInterval = Duration(milliseconds: 100);
+
 void _silent(String message) {}
 
 /// Асинхронне сховище сутностей типу [T].
@@ -65,6 +68,17 @@ class AsyncRepository<T extends Identifiable>({
     }
     log('видалено $id');
     return removed;
+  }
+
+  /// Видає збережені сутності по одній з інтервалом [interval].
+  ///
+  /// Генератор лінивий: тіло починає виконуватися лише після підписки.
+  Stream<T> watchAll({Duration interval = defaultInterval}) async* {
+    log('watchAll: генератор запущено');
+    for (final item in _items.all.toList()) {
+      await Future<void>.delayed(interval);
+      yield item;
+    }
   }
 
   Future<void> _delay() => Future<void>.delayed(latency);

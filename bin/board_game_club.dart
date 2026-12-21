@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/async_experiments.dart';
 import 'package:board_game_club/async_repository.dart';
+import 'package:board_game_club/copy_events.dart';
 import 'package:board_game_club/extensions.dart';
 import 'package:board_game_club/game.dart';
 import 'package:board_game_club/game_copy.dart';
@@ -29,6 +30,8 @@ Future<void> main(List<String> args) async {
   final games = onlyValid(parseAll(rawGames).games, today: today);
   await demoRepository(games);
   await demoConcurrency(games);
+  await demoGenerator(games);
+  await demoController(sampleCopies(games, today));
 }
 
 Future<void> demoRepository(List<Game> games) async {
@@ -72,6 +75,100 @@ Future<void> demoConcurrency(List<Game> games) async {
     () async => print(await deleteWithoutAwait(repository, 'невідома-гра')),
     (error, stack) => print('Зона отримала неперехоплену помилку: $error'),
   );
+}
+
+Future<void> demoGenerator(List<Game> games) async {
+  printSection('5. Лінивий генератор async*');
+  var verbose = false;
+  final repository = AsyncRepository<Game>(
+    latency: Duration.zero,
+    log: (message) => verbose ? print('  [сховище] $message') : null,
+  );
+  await repository.saveAll(games.take(4));
+  verbose = true;
+
+  final stream = repository.watchAll();
+  print('Потік створено, чекаємо ${demoLatency.inMilliseconds} мс');
+  await Future<void>.delayed(demoLatency);
+  print('Підписуємося через await for');
+  await for (final game in stream) {
+    print('  ${game.title}');
+  }
+}
+
+Future<void> demoController(List<GameCopy> copies) async {
+  printSection('6. StreamController і listen()');
+  final log = CopyEventLog();
+  copies.take(3).forEach(log.record);
+  print('Додано 3 події, слухач є: ${log.hasListener}');
+  final subscription = log.events.listen((e) => print('  listen: $e'));
+  await Future<void>.delayed(Duration.zero);
+  log.record(copies[3]);
+  await Future<void>.delayed(Duration.zero);
+  await subscription.cancel();
+  print('Підписку скасовано, слухач є: ${log.hasListener}');
+  log.record(copies[4]);
+  await log.close();
+
+  printSection('7. Помилка посеред потоку');
+  final forAwait = filledWithError(copies);
+  try {
+    await for (final event in forAwait.events) {
+      print('  await for: $event');
+    }
+  } on StateError catch (e) {
+    print('  await for зупинився: ${e.message}');
+  }
+
+  final forListen = filledWithError(copies);
+  final done = Completer<void>();
+  final listening = forListen.events.listen(
+    (e) => print('  listen: $e'),
+    onError: (Object e) => print('  listen отримав помилку: $e'),
+    onDone: done.complete,
+    cancelOnError: false,
+  );
+  await done.future;
+  await listening.cancel();
+  print('  listen дочитав потік до кінця');
+
+  printSection('8. Одноразова і широкомовна підписка');
+  final single = CopyEventLog();
+  final first = single.events.listen(print);
+  try {
+    single.events.listen(print);
+  } on StateError catch (e) {
+    print('Друга підписка на одноразовий потік: $e');
+  }
+  await first.cancel();
+  await single.close();
+
+  final broadcastLog = CopyEventLog();
+  final shared = broadcastLog.events.asBroadcastStream();
+  final a = shared.listen((e) => print('  слухач A: $e'));
+  final b = shared.listen((e) => print('  слухач B: $e'));
+  copies.take(2).forEach(broadcastLog.record);
+  await Future<void>.delayed(Duration.zero);
+  await a.cancel();
+  await b.cancel();
+  await broadcastLog.close();
+
+  printSection('9. Конвеєр where → map → take');
+  final feedLog = CopyEventLog();
+  copies.forEach(feedLog.record);
+  await for (final line in lendingFeed(feedLog.events)) {
+    print('  $line');
+  }
+  await feedLog.close();
+}
+
+CopyEventLog filledWithError(List<GameCopy> copies) {
+  final log = CopyEventLog();
+  copies.take(2).forEach(log.record);
+  log.fail(StateError('збій під час запису події'));
+  copies.skip(2).take(2).forEach(log.record);
+  unawaited(log.close());
+  return log;
 }
 
 void runLab2(DateTime today) {
