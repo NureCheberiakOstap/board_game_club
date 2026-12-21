@@ -1,4 +1,5 @@
 import 'package:board_game_club/analytics.dart';
+import 'package:board_game_club/async_experiments.dart';
 import 'package:board_game_club/async_repository.dart';
 import 'package:board_game_club/complexity.dart';
 import 'package:board_game_club/contact.dart';
@@ -158,6 +159,41 @@ void main() {
       expect(empty.length, 0);
       await saving;
       expect(empty.length, 1);
+    });
+  });
+
+  group('Група операцій', () {
+    late AsyncRepository<Game> repository;
+    final azul = Game.fromCsv(validLine);
+    final wings = Game.fromCsv(secondLine);
+    final ids = [azul.id, 'невідома-гра', wings.id];
+
+    setUp(() async {
+      repository = AsyncRepository<Game>(latency: Duration.zero);
+      await repository.saveAll([azul, wings]);
+    });
+
+    test('одночасне завантаження швидше за послідовне', () async {
+      final slow = AsyncRepository<Game>(
+        latency: const Duration(milliseconds: 50),
+      );
+      await slow.saveAll([azul, wings]);
+      final timing = await measureLoads(slow, [azul.id, wings.id, azul.id]);
+      expect(timing.parallel, lessThan(timing.sequential));
+    });
+
+    test('Future.wait повідомляє лише першу помилку', () async {
+      expect(
+        await loadWithFutureWait(repository, ids),
+        'помилка: у сховищі немає невідома-гра',
+      );
+    });
+
+    test('.wait зберігає значення успішних операцій', () async {
+      final result = await loadWithParallelWait(repository, ids);
+      expect(result, contains('[0] ${azul.id}: завантажено'));
+      expect(result, contains('[1] невідома-гра: помилка'));
+      expect(result, contains('[2] ${wings.id}: завантажено'));
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:board_game_club/analytics.dart';
+import 'package:board_game_club/async_experiments.dart';
 import 'package:board_game_club/async_repository.dart';
 import 'package:board_game_club/extensions.dart';
 import 'package:board_game_club/game.dart';
@@ -27,6 +28,7 @@ Future<void> main(List<String> args) async {
 
   final games = onlyValid(parseAll(rawGames).games, today: today);
   await demoRepository(games);
+  await demoConcurrency(games);
 }
 
 Future<void> demoRepository(List<Game> games) async {
@@ -48,6 +50,28 @@ Future<void> demoRepository(List<Game> games) async {
   print('load(невідома-гра): ${await repository.load('невідома-гра')}');
   final removed = await repository.delete(searchId);
   print('Видалено: ${removed.title}, залишилось ${repository.length}');
+}
+
+Future<void> demoConcurrency(List<Game> games) async {
+  printSection('2. Послідовно чи одночасно');
+  final repository = AsyncRepository<Game>(latency: operationLatency);
+  await repository.saveAll(games.take(3));
+  final ids = games.take(3).map((g) => g.id).toList();
+  final timing = await measureLoads(repository, ids);
+  print('Три load по ${operationLatency.inMilliseconds} мс:');
+  print('  послідовні await: ${timing.sequential.inMilliseconds} мс');
+  print('  Future.wait:      ${timing.parallel.inMilliseconds} мс');
+
+  printSection('3. Помилка в групі операцій');
+  final withMissing = [ids[0], 'невідома-гра', ids[2]];
+  print('Future.wait → ${await loadWithFutureWait(repository, withMissing)}');
+  print('.wait → ${await loadWithParallelWait(repository, withMissing)}');
+
+  printSection('4. try/catch без await');
+  await runZonedGuarded(
+    () async => print(await deleteWithoutAwait(repository, 'невідома-гра')),
+    (error, stack) => print('Зона отримала неперехоплену помилку: $error'),
+  );
 }
 
 void runLab2(DateTime today) {
