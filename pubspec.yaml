@@ -1,6 +1,6 @@
 name: board_game_club
-description: Облік ігор клубу настільних ігор — розбір, перевірка й агрегація записів.
-version: 1.0.0
+description: Облік ігор клубу настільних ігор — модель, асинхронне сховище, потоки подій та ізоляти.
+version: 3.0.0
 publish_to: none
 
 environment:

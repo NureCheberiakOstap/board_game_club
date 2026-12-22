@@ -21,7 +21,7 @@ const heavyComplexity = 3.5;
 const searchId = 'азул-2017';
 const lab2Flag = '--lab2';
 const demoLatency = Duration(milliseconds: 100);
-const simulatedEvenings = 5000000;
+const simulatedEvenings = 5_000_000;
 const tickInterval = Duration(milliseconds: 100);
 const topGames = 3;
 
@@ -42,9 +42,10 @@ Future<void> main(List<String> args) async {
 
 Future<void> demoRepository(List<Game> games) async {
   printSection('1. Асинхронне сховище');
+  var verbose = true;
   final repository = AsyncRepository<Game>(
     latency: demoLatency,
-    log: (message) => print('  [сховище] $message'),
+    log: (message) => verbose ? print('  [сховище] $message') : null,
   );
 
   unawaited(repository.save(games[0]));
@@ -52,7 +53,9 @@ Future<void> demoRepository(List<Game> games) async {
   await repository.save(games[1]);
   print('Після save з await: ігор у сховищі ${repository.length}');
 
+  verbose = false;
   await repository.saveAll(games.skip(2));
+  verbose = true;
   print('Збережено всі ігри: ${repository.length}');
   final found = await repository.load(searchId);
   print('load($searchId): $found');

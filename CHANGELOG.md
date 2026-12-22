@@ -1,3 +1,13 @@
+## 3.0.0
+
+- Лабораторна робота 3: асинхронна та паралельна обробка даних.
+- Додано `AsyncRepository<T>` (load, loadAll, save, delete, генератор
+  `watchAll`), експерименти з `Future.wait`, `.wait` і `ParallelWaitError`,
+  журнал подій `CopyEventLog` на `StreamController`, конвеєр `lendingFeed`,
+  моделювання вечорів `simulateEvenings` в `Isolate.run`.
+- Увімкнено лінти `unawaited_futures` і `discarded_futures`.
+- Вивід ЛР 2 доступний через `dart run board_game_club --lab2`.
+
 ## 2.0.0
 
 - Лабораторна робота 2: об'єктно-орієнтована модель предметної області.
