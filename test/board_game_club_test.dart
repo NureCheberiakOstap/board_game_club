@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/async_experiments.dart';
 import 'package:board_game_club/async_repository.dart';
@@ -9,6 +11,7 @@ import 'package:board_game_club/game.dart';
 import 'package:board_game_club/game_copy.dart';
 import 'package:board_game_club/member.dart';
 import 'package:board_game_club/repository.dart';
+import 'package:board_game_club/simulation.dart';
 import 'package:board_game_club/validation.dart';
 import 'package:test/test.dart';
 
@@ -275,6 +278,28 @@ void main() {
         emitsInOrder(['Крила видано (C-2)', 'Азул видано (C-4)', emitsDone]),
       );
       await log.close();
+    });
+  });
+
+  group('Ізоляти', () {
+    final games = [Game.fromCsv(validLine), Game.fromCsv(secondLine)];
+
+    test(
+      'Isolate.run дає той самий результат, що й локальний виклик',
+      () async {
+        final local = simulateEvenings(games, evenings: 1000);
+        final isolated = await Isolate.run(
+          () => simulateEvenings(games, evenings: 1000),
+        );
+        expect(isolated.plays, local.plays);
+        expect(isolated.totalPlays, greaterThan(0));
+      },
+    );
+
+    test('зміна глобальної змінної в ізоляті не видна ззовні', () async {
+      final before = simulationRuns;
+      await Isolate.run(() => simulateEvenings(games, evenings: 1));
+      expect(simulationRuns, before);
     });
   });
 }

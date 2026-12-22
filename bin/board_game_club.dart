@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:board_game_club/analytics.dart';
 import 'package:board_game_club/async_experiments.dart';
@@ -11,6 +12,7 @@ import 'package:board_game_club/member.dart';
 import 'package:board_game_club/report.dart';
 import 'package:board_game_club/repository.dart';
 import 'package:board_game_club/sample_data.dart';
+import 'package:board_game_club/simulation.dart';
 import 'package:board_game_club/validation.dart';
 
 const companySize = 2;
@@ -19,6 +21,9 @@ const heavyComplexity = 3.5;
 const searchId = 'азул-2017';
 const lab2Flag = '--lab2';
 const demoLatency = Duration(milliseconds: 100);
+const simulatedEvenings = 5000000;
+const tickInterval = Duration(milliseconds: 100);
+const topGames = 3;
 
 Future<void> main(List<String> args) async {
   final today = DateTime.now().dateOnly;
@@ -32,6 +37,7 @@ Future<void> main(List<String> args) async {
   await demoConcurrency(games);
   await demoGenerator(games);
   await demoController(sampleCopies(games, today));
+  await demoIsolate(games);
 }
 
 Future<void> demoRepository(List<Game> games) async {
@@ -160,6 +166,48 @@ Future<void> demoController(List<GameCopy> copies) async {
     print('  $line');
   }
   await feedLog.close();
+}
+
+Future<void> demoIsolate(List<Game> games) async {
+  printSection('10. Важке обчислення: головний ізолят і Isolate.run');
+  var ticks = 0;
+  final timer = Timer.periodic(tickInterval, (_) => ticks++);
+  final stopwatch = Stopwatch()..start();
+
+  final local = simulateEvenings(games, evenings: simulatedEvenings);
+  final localTime = stopwatch.elapsedMilliseconds;
+  final localTicks = ticks;
+  await Future<void>.delayed(Duration.zero);
+
+  ticks = 0;
+  stopwatch.reset();
+  final isolated = await Isolate.run(
+    () => simulateEvenings(games, evenings: simulatedEvenings),
+  );
+  final isolatedTime = stopwatch.elapsedMilliseconds;
+  final isolatedTicks = ticks;
+  timer.cancel();
+
+  print(
+    'Вечорів: $simulatedEvenings, партій за вечір: '
+    '${local.playsPerEvening.toStringAsFixed(2)}',
+  );
+  print('У головному ізоляті: $localTime мс, тіків таймера: $localTicks');
+  print('В Isolate.run:       $isolatedTime мс, тіків таймера: $isolatedTicks');
+  print('Результати однакові: ${local.totalPlays == isolated.totalPlays}');
+  for (final MapEntry(:key, :value) in isolated.top(topGames)) {
+    print('  $key — $value партій');
+  }
+
+  printSection('11. Глобальна змінна та ізолят');
+  final before = simulationRuns;
+  final inside = await Isolate.run(() {
+    simulateEvenings(games, evenings: 1);
+    return simulationRuns;
+  });
+  print('simulationRuns у головному ізоляті до Isolate.run: $before');
+  print('simulationRuns всередині Isolate.run після запуску: $inside');
+  print('simulationRuns у головному ізоляті після: $simulationRuns');
 }
 
 CopyEventLog filledWithError(List<GameCopy> copies) {
