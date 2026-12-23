@@ -1,3 +1,6 @@
 # Created by `dart pub`
 .dart_tool/
 build/
+
+# Локальні дані застосунку
+/data/

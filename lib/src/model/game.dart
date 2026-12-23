@@ -59,6 +59,23 @@ class const Game({
   /// Кидає [FormatException], якщо рядок пошкоджений.
   Game.fromCsv(String line) : this._fromFields(_splitFields(line));
 
+  /// Створює гру з об'єкта JSON [json], отриманого від `jsonDecode`.
+  ///
+  /// Кидає [FormatException], якщо поле відсутнє, має інший тип або
+  /// значення не розбирається.
+  Game.fromJson(Map<String, dynamic> json)
+    : this(
+        title: _requireText(_field<String>(json, 'title'), 'назва'),
+        publisher: _requireText(_field<String>(json, 'publisher'), 'видавець'),
+        minPlayers: _field<int>(json, 'minPlayers'),
+        maxPlayers: _field<int>(json, 'maxPlayers'),
+        playTimeMinutes: _field<int>(json, 'playTimeMinutes'),
+        complexity: _field<num>(json, 'complexity').toDouble(),
+        year: _field<int>(json, 'year'),
+        addedOn: _requireDate(_field<String>(json, 'addedOn')),
+        ownerPhone: _field<String>(json, 'ownerPhone'),
+      );
+
   Game._fromFields(List<String> fields)
     : this(
         title: _requireText(fields[0], 'назва'),
@@ -104,6 +121,19 @@ class const Game({
   /// Чи підходить гра компанії з [players] осіб.
   bool canBePlayedBy(int players) =>
       minPlayers <= players && players <= maxPlayers;
+
+  /// Подає гру як об'єкт JSON; [Game.fromJson] відновлює з нього рівну гру.
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'publisher': publisher,
+    'minPlayers': minPlayers,
+    'maxPlayers': maxPlayers,
+    'playTimeMinutes': playTimeMinutes,
+    'complexity': complexity,
+    'year': year,
+    'addedOn': addedOn.isoDate,
+    'ownerPhone': ownerPhone,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -178,6 +208,16 @@ DateTime? parseDate(String text) {
   final month = int.tryParse(match.namedGroup('month') ?? '');
   final day = int.tryParse(match.namedGroup('day') ?? '');
   return date.month == month && date.day == day ? date : null;
+}
+
+T _field<T>(Map<String, dynamic> json, String name) {
+  try {
+    return json[name] as T;
+  } on TypeError {
+    throw FormatException(
+      'поле "$name" має бути типу $T, отримано ${json[name].runtimeType}',
+    );
+  }
 }
 
 List<String> _splitFields(String line) {

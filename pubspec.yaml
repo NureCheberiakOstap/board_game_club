@@ -1,10 +1,13 @@
 name: board_game_club
-description: Облік ігор клубу настільних ігор — модель, асинхронне сховище, потоки подій та ізоляти.
+description: Облік ігор клубу настільних ігор — консольний застосунок і HTTP-сервіс.
 version: 3.0.0
 publish_to: none
 
 environment:
   sdk: ^3.13.0
+
+dependencies:
+  path: ^1.9.1
 
 dev_dependencies:
   lints: ^6.0.0

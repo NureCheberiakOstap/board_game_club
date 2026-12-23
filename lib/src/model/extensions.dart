@@ -16,6 +16,14 @@ extension ClubDate on DateTime {
     return '$dd.$mm.$year';
   }
 
+  /// Дата у форматі `РРРР-ММ-ДД`, як у вхідних рядках і JSON.
+  String get isoDate {
+    final yyyy = year.toString().padLeft(4, '0');
+    final mm = month.toString().padLeft(2, '0');
+    final dd = day.toString().padLeft(2, '0');
+    return '$yyyy-$mm-$dd';
+  }
+
   /// Кількість повних днів від цієї дати до [other]; від'ємна, якщо [other]
   /// раніше.
   int daysUntil(DateTime other) => other.difference(this).inDays;
