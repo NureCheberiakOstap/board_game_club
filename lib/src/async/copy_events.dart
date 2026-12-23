@@ -3,7 +3,7 @@ library;
 
 import 'dart:async';
 
-import 'game_copy.dart';
+import '../model/game_copy.dart';
 
 /// Подія: примірник [copyId] гри [title] перейшов у стан [status].
 class const CopyEvent(

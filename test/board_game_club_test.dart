@@ -1,18 +1,6 @@
 import 'dart:isolate';
 
-import 'package:board_game_club/analytics.dart';
-import 'package:board_game_club/async_experiments.dart';
-import 'package:board_game_club/async_repository.dart';
-import 'package:board_game_club/complexity.dart';
-import 'package:board_game_club/contact.dart';
-import 'package:board_game_club/copy_events.dart';
-import 'package:board_game_club/extensions.dart';
-import 'package:board_game_club/game.dart';
-import 'package:board_game_club/game_copy.dart';
-import 'package:board_game_club/member.dart';
-import 'package:board_game_club/repository.dart';
-import 'package:board_game_club/simulation.dart';
-import 'package:board_game_club/validation.dart';
+import 'package:board_game_club/board_game_club.dart';
 import 'package:test/test.dart';
 
 const validLine = 'Азул;Plan B Games;2-4;45;1.8;2017;2023-08-19;+380937778899';

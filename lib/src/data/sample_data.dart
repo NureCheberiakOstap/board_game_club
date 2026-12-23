@@ -1,9 +1,9 @@
 /// Вхідні дані: колекція ігор клубу у форматі з роздільником `;`.
 library;
 
-import 'game.dart';
-import 'game_copy.dart';
-import 'member.dart';
+import '../model/game.dart';
+import '../model/game_copy.dart';
+import '../model/member.dart';
 
 /// Рядки формату
 /// `назва;видавець;гравці;хвилини;складність;рік;дата додавання;телефон`.

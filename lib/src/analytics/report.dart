@@ -1,9 +1,9 @@
 /// Форматування дат, тривалостей, телефонів і текстового звіту.
 library;
 
+import '../model/extensions.dart';
+import '../model/game.dart';
 import 'analytics.dart';
-import 'game.dart';
-import 'extensions.dart';
 
 /// Повертає кількість днів, що минули від додавання [game] до [today].
 int ageInDays(Game game, DateTime today) => game.addedOn.daysUntil(today);

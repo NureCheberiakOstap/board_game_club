@@ -3,8 +3,8 @@ library;
 
 import 'dart:async';
 
+import '../model/repository.dart';
 import 'async_repository.dart';
-import 'repository.dart';
 
 /// Тривалість однієї операції в експерименті з послідовним і одночасним
 /// виконанням.

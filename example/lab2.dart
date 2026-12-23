@@ -1,0 +1,102 @@
+import 'package:board_game_club/board_game_club.dart';
+
+const companySize = 2;
+const longGameMinutes = 90;
+const heavyComplexity = 3.5;
+const searchId = 'азул-2017';
+
+void main() {
+  final today = DateTime.now().dateOnly;
+
+  printSection('1. Розбір вхідних рядків');
+  final (games: parsedGames, :errors) = parseAll(rawGames);
+  print('Рядків: ${rawGames.length}, розібрано ігор: ${parsedGames.length}');
+  errors.forEach(print);
+  print(parsedGames.first);
+  final first = Game.cached(rawGames.first);
+  print(
+    "Game.cached повертає той самий об'єкт: "
+    '${identical(first, Game.cached(rawGames.first))}',
+  );
+  final duplicates = {
+    Game.fromCsv(rawGames.first),
+    Game.fromCsv(rawGames.first),
+  };
+  print('Дві окремо розібрані копії в Set: ${duplicates.length}');
+
+  printSection('2. Перевірка діапазонів');
+  for (final game in parsedGames) {
+    final problems = validateGame(game, today: today);
+    if (problems.isNotEmpty) {
+      print('${game.title}: ${problems.join('; ')}');
+    }
+  }
+  final games = onlyValid(parsedGames, today: today);
+  print('Коректних ігор: ${games.length}');
+
+  printSection('3. Конвеєри обробки');
+  final forTwo = shortTitles(playableBy(games, companySize));
+  print('Ігри на $companySize гравців: ${forTwo.join(', ')}');
+  print('Середня складність: ${averageComplexity(games).toStringAsFixed(2)}');
+  print('Сумарний час партій: ${formatDuration(totalPlayTime(games))}');
+  final (:shortest, :longest) = playTimeExtremes(games);
+  if (shortest != null && longest != null) {
+    print(
+      'Найкоротша партія: ${shortest.title} — ${shortest.playTimeMinutes} хв',
+    );
+    print('Найдовша партія: ${longest.title} — ${longest.playTimeMinutes} хв');
+  }
+  final isLong = longerThan(longGameMinutes);
+  print('Ігор довших за $longGameMinutes хв: ${games.where(isLong).length}');
+
+  printSection('4. Групування за видавцем');
+  final byPublisher = groupByPublisher(games);
+  final complexity = complexityByPublisher(games);
+  for (final publisher in byPublisher.keys) {
+    final count = byPublisher[publisher]?.length ?? 0;
+    final average = complexity[publisher]?.toStringAsFixed(2);
+    print('$publisher: ігор $count, середня складність $average');
+  }
+
+  printSection('5. Сортування');
+  final byYear = sortedBy(games, (g) => g.year);
+  print('За роком (зростання): ${shortTitles(byYear).join(', ')}');
+  final byTime = sortedBy(games, (g) => g.playTimeMinutes, ascending: false);
+  print('За тривалістю (спадання): ${shortTitles(byTime).join(', ')}');
+
+  printSection('6. Звіт');
+  print(buildReport(games, today: today));
+  print(buildReport(games, today: today, topCount: 3, ascending: true));
+
+  printSection('7. Примірники та їхні стани');
+  final copies = sampleCopies(games, today);
+  for (final copy in copies) {
+    print(
+      '${copy.id} ${copy.game.title}: ${copy.status.describe(today)}, '
+      'штраф ${penalty(copy.status, today)} грн',
+    );
+  }
+  final (lendable, total) = countLendable(copies);
+  print('Можна видати: $lendable з $total');
+  copies.map((c) => reminder(c, today)).nonNulls.forEach(print);
+
+  printSection('8. Рекомендації');
+  for (final game in games) {
+    print('${game.title} (${game.level.label}): ${recommend(game)}');
+  }
+
+  printSection('9. Сховища та контакти');
+  final gameRepository = Repository<Game>()..addAll(games);
+  final memberRepository = Repository<Member>()..addAll(sampleMembers);
+  print('Ігор: ${gameRepository.length}, членів: ${memberRepository.length}');
+  print('Пошук $searchId: ${gameRepository.findById(searchId)}');
+  final heavy = gameRepository.where((g) => g.complexity >= heavyComplexity);
+  print('Найскладніші: ${heavy.map((g) => g.id).join(', ')}');
+  for (final member in memberRepository.all) {
+    final mark = member.hasValidPhone ? '' : ' (неправильний номер)';
+    print('${member.name} — ${member.contactLine}$mark');
+  }
+  print('Власник гри: ${games.first.contactLine}');
+}
+
+void printSection(String title) => print('\n=== $title ===');

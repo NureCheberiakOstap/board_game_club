@@ -1,7 +1,7 @@
 /// Асинхронне сховище сутностей з імітацією затримки джерела даних.
 library;
 
-import 'repository.dart';
+import '../model/repository.dart';
 
 /// Затримка однієї операції сховища за замовчуванням.
 const defaultLatency = Duration(milliseconds: 300);

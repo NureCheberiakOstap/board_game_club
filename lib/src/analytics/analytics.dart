@@ -1,8 +1,8 @@
 /// Конвеєри обробки колекції ігор: фільтрація, агрегація, групування.
 library;
 
-import 'complexity.dart';
-import 'game.dart';
+import '../model/complexity.dart';
+import '../model/game.dart';
 
 /// Кількість гравців, з якої компанія вважається великою.
 const partySize = 6;

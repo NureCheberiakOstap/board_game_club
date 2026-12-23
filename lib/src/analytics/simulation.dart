@@ -3,7 +3,7 @@ library;
 
 import 'dart:math';
 
-import 'game.dart';
+import '../model/game.dart';
 
 /// Тривалість одного ігрового вечора у хвилинах.
 const eveningMinutes = 240;
