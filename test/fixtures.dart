@@ -7,3 +7,23 @@ const wingsLine =
 final azul = Game.fromCsv(azulLine);
 final wings = Game.fromCsv(wingsLine);
 final today = DateTime(2026, 12, 23);
+
+class MemoryGameStore(Iterable<Game> games) implements GameStore {
+  final _games = Repository<Game>()..addAll(games);
+
+  @override
+  Future<List<Game>> loadAll() async => _games.all.toList();
+
+  @override
+  Future<Game?> load(String id) async => _games.findById(id);
+
+  @override
+  Future<bool> add(Game game) async {
+    if (_games.findById(game.id) != null) return false;
+    _games.add(game);
+    return true;
+  }
+
+  @override
+  Future<void> saveAll(Iterable<Game> games) async => _games.addAll(games);
+}
