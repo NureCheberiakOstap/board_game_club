@@ -3,6 +3,7 @@ library;
 
 import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
+import 'package:http/http.dart' as http;
 
 import '../data/game_store.dart';
 import '../data/json_game_store.dart';
@@ -22,10 +23,13 @@ const exitDataError = 65;
 /// Код завершення, коли файл неможливо прочитати чи записати.
 const exitFileError = 66;
 
+/// Код завершення, коли зовнішній сервіс недоступний.
+const exitUnavailable = 69;
+
 /// Назва опції зі шляхом до файлу даних.
 const dataOption = 'data';
 
-/// Оточення, з яким працюють команди: потоки виведення й поточна дата.
+/// Оточення, з яким працюють команди: потоки виведення, дата й мережа.
 class const CliContext({
   /// Куди писати результати.
   required final StringSink out,
@@ -35,6 +39,9 @@ class const CliContext({
 
   /// Поточна дата без часу.
   required final DateTime today,
+
+  /// Створює клієнт HTTP; той, хто його отримав, мусить його закрити.
+  required final http.Client Function() newClient,
 }) {
   /// Створює оточення команд.
   this;

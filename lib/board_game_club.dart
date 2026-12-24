@@ -25,3 +25,6 @@ export 'src/model/game_filter.dart';
 export 'src/model/member.dart';
 export 'src/model/repository.dart';
 export 'src/model/validation.dart';
+export 'src/network/article_client.dart';
+export 'src/network/article_exception.dart';
+export 'src/network/game_article.dart';
